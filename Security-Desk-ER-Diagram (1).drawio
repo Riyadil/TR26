@@ -1,0 +1,136 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="security-desk" name="E-R diagram">
+    <mxGraphModel dx="1188" dy="656" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1230" pageHeight="640" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;align=left;fontSize=29;fontStyle=1;" value="Security Desk — Entity–Relationship Diagram" vertex="1">
+          <mxGeometry height="46" width="1142" x="44" y="25" as="geometry" />
+        </mxCell>
+        <mxCell id="assets" parent="1" style="rounded=0;fillColor=#FFFFFF;strokeColor=#111111;" value="" vertex="1">
+          <mxGeometry height="132" width="210" x="48" y="132" as="geometry" />
+        </mxCell>
+        <mxCell id="assets-header" parent="assets" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;rounded=0;fillColor=#C9EDF7;strokeColor=#111111;fontStyle=2;fontSize=20;" value="asset" vertex="1">
+          <mxGeometry height="34.67796610169491" width="210" as="geometry" />
+        </mxCell>
+        <mxCell id="assets-attributes" parent="assets" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontStyle=2;fontSize=17;" value="&lt;u&gt;asset_id&lt;/u&gt;&lt;br&gt;title&lt;br&gt;type&lt;br&gt;status" vertex="1">
+          <mxGeometry height="87.25423728813558" width="176" x="19" y="41.389830508474574" as="geometry" />
+        </mxCell>
+        <mxCell id="incidents" parent="1" style="rounded=0;fillColor=#FFFFFF;strokeColor=#111111;" value="" vertex="1">
+          <mxGeometry height="132" width="210" x="510" y="132" as="geometry" />
+        </mxCell>
+        <mxCell id="incidents-header" parent="incidents" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;rounded=0;fillColor=#C9EDF7;strokeColor=#111111;fontStyle=2;fontSize=20;" value="incident" vertex="1">
+          <mxGeometry height="34.67796610169491" width="210" as="geometry" />
+        </mxCell>
+        <mxCell id="incidents-attributes" parent="incidents" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontStyle=2;fontSize=17;" value="&lt;u&gt;incident_id&lt;/u&gt;&lt;br&gt;title&lt;br&gt;severity&lt;br&gt;status" vertex="1">
+          <mxGeometry height="87.25423728813558" width="176" x="19" y="41.389830508474574" as="geometry" />
+        </mxCell>
+        <mxCell id="analysts" parent="1" style="rounded=0;fillColor=#FFFFFF;strokeColor=#111111;" value="" vertex="1">
+          <mxGeometry height="118" width="210" x="972" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="analysts-header" parent="analysts" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;rounded=0;fillColor=#C9EDF7;strokeColor=#111111;fontStyle=2;fontSize=20;" value="analyst" vertex="1">
+          <mxGeometry height="31" width="210" as="geometry" />
+        </mxCell>
+        <mxCell id="analysts-attributes" parent="analysts" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontStyle=2;fontSize=17;" value="&lt;u&gt;analyst_id&lt;/u&gt;&lt;br&gt;name&lt;br&gt;job_role" vertex="1">
+          <mxGeometry height="78" width="176" x="19" y="37" as="geometry" />
+        </mxCell>
+        <mxCell id="vulnerabilities" parent="1" style="rounded=0;fillColor=#FFFFFF;strokeColor=#111111;" value="" vertex="1">
+          <mxGeometry height="132" width="210" x="48" y="433" as="geometry" />
+        </mxCell>
+        <mxCell id="vulnerabilities-header" parent="vulnerabilities" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;rounded=0;fillColor=#C9EDF7;strokeColor=#111111;fontStyle=2;fontSize=20;" value="vulnerability" vertex="1">
+          <mxGeometry height="32.93360160965795" width="210" as="geometry" />
+        </mxCell>
+        <mxCell id="vulnerabilities-attributes" parent="vulnerabilities" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontStyle=2;fontSize=17;" value="&lt;u&gt;vulnerability_id&lt;/u&gt;&lt;br&gt;title&lt;br&gt;severity&lt;br&gt;status" vertex="1">
+          <mxGeometry height="92.69215291750504" width="176" x="19" y="39.30784708249497" as="geometry" />
+        </mxCell>
+        <mxCell id="remediation_tasks" parent="1" style="rounded=0;fillColor=#FFFFFF;strokeColor=#111111;" value="" vertex="1">
+          <mxGeometry height="118" width="210" x="972" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="remediation_tasks-header" parent="remediation_tasks" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;rounded=0;fillColor=#C9EDF7;strokeColor=#111111;fontStyle=2;fontSize=20;" value="remediation task" vertex="1">
+          <mxGeometry height="31" width="210" as="geometry" />
+        </mxCell>
+        <mxCell id="remediation_tasks-attributes" parent="remediation_tasks" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontStyle=2;fontSize=17;" value="&lt;u&gt;task_id&lt;/u&gt;&lt;br&gt;title&lt;br&gt;status" vertex="1">
+          <mxGeometry height="78" width="176" x="19" y="37" as="geometry" />
+        </mxCell>
+        <mxCell id="affected-asset" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;shape=rhombus;fillColor=#E9F7FB;strokeColor=#111111;fontStyle=2;fontSize=16;" value="affected by" vertex="1">
+          <mxGeometry height="72" width="134" x="318" y="163" as="geometry" />
+        </mxCell>
+        <mxCell id="affected-asset-a" edge="1" parent="1" source="assets" style="strokeColor=#111111;startArrow=none;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="affected-asset">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="affected-asset-b" edge="1" parent="1" source="affected-asset" style="strokeColor=#111111;startArrow=none;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="incidents">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="affected-asset-count-0" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=15;align=center;verticalAlign=middle;" value="0..1" vertex="1">
+          <mxGeometry height="22" width="48" x="264" y="166" as="geometry" />
+        </mxCell>
+        <mxCell id="affected-asset-count-1" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=15;align=center;verticalAlign=middle;" value="0..*" vertex="1">
+          <mxGeometry height="22" width="48" x="456" y="166" as="geometry" />
+        </mxCell>
+        <mxCell id="investigation" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;shape=rhombus;fillColor=#E9F7FB;strokeColor=#111111;fontStyle=2;fontSize=16;" value="investigated&lt;br&gt;by" vertex="1">
+          <mxGeometry height="72" width="134" x="774" y="162" as="geometry" />
+        </mxCell>
+        <mxCell id="investigation-a" edge="1" parent="1" source="incidents" style="strokeColor=#111111;startArrow=none;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="investigation">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="investigation-b" edge="1" parent="1" source="investigation" style="strokeColor=#111111;startArrow=none;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="analysts">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="investigation-count-0" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=15;align=center;verticalAlign=middle;" value="0..*" vertex="1">
+          <mxGeometry height="22" width="48" x="726" y="166" as="geometry" />
+        </mxCell>
+        <mxCell id="investigation-count-1" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=15;align=center;verticalAlign=middle;" value="0..1" vertex="1">
+          <mxGeometry height="22" width="48" x="918" y="166" as="geometry" />
+        </mxCell>
+        <mxCell id="finding" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;shape=rhombus;fillColor=#E9F7FB;strokeColor=#111111;fontStyle=2;fontSize=16;" value="has finding" vertex="1">
+          <mxGeometry height="72" width="134" x="86" y="306" as="geometry" />
+        </mxCell>
+        <mxCell id="finding-a" edge="1" parent="1" source="assets" style="strokeColor=#111111;startArrow=none;endArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="finding">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="finding-b" edge="1" parent="1" source="finding" style="strokeColor=#111111;startArrow=none;endArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="vulnerabilities">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="finding-count-0" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=15;align=center;verticalAlign=middle;" value="0..1" vertex="1">
+          <mxGeometry height="22" width="48" x="154" y="275" as="geometry" />
+        </mxCell>
+        <mxCell id="finding-count-1" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=15;align=center;verticalAlign=middle;" value="0..*" vertex="1">
+          <mxGeometry height="22" width="48" x="154" y="405" as="geometry" />
+        </mxCell>
+        <mxCell id="assignment" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;shape=rhombus;fillColor=#E9F7FB;strokeColor=#111111;fontStyle=2;fontSize=16;" value="assigned to" vertex="1">
+          <mxGeometry height="72" width="134" x="1010" y="306" as="geometry" />
+        </mxCell>
+        <mxCell id="assignment-a" edge="1" parent="1" source="analysts" style="strokeColor=#111111;startArrow=none;endArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="assignment">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assignment-b" edge="1" parent="1" source="assignment" style="strokeColor=#111111;startArrow=none;endArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="remediation_tasks">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assignment-count-0" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=15;align=center;verticalAlign=middle;" value="0..1" vertex="1">
+          <mxGeometry height="22" width="48" x="1078" y="253" as="geometry" />
+        </mxCell>
+        <mxCell id="assignment-count-1" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=15;align=center;verticalAlign=middle;" value="0..*" vertex="1">
+          <mxGeometry height="22" width="48" x="1078" y="405" as="geometry" />
+        </mxCell>
+        <mxCell id="resolution" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;shape=rhombus;fillColor=#E9F7FB;strokeColor=#111111;fontStyle=2;fontSize=16;" value="addressed by" vertex="1">
+          <mxGeometry height="72" width="134" x="548" y="463" as="geometry" />
+        </mxCell>
+        <mxCell id="resolution-a" edge="1" parent="1" source="vulnerabilities" style="strokeColor=#111111;startArrow=none;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="resolution">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="resolution-b" edge="1" parent="1" source="resolution" style="strokeColor=#111111;startArrow=none;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="remediation_tasks">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="resolution-count-0" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=15;align=center;verticalAlign=middle;" value="0..1" vertex="1">
+          <mxGeometry height="22" width="48" x="270" y="467" as="geometry" />
+        </mxCell>
+        <mxCell id="resolution-count-1" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=15;align=center;verticalAlign=middle;" value="0..*" vertex="1">
+          <mxGeometry height="22" width="48" x="912" y="467" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" parent="1" style="fontFamily=Times New Roman;html=1;whiteSpace=wrap;fontColor=#111111;text;strokeColor=none;fillColor=none;fontSize=16;align=center;" value="&lt;u&gt;Underlined attribute&lt;/u&gt; = primary key &amp;nbsp;&amp;nbsp;·&amp;nbsp;&amp;nbsp; 0..1 = zero or one &amp;nbsp;&amp;nbsp;·&amp;nbsp;&amp;nbsp; 0..* = zero or many" vertex="1">
+          <mxGeometry height="31" width="1142" x="44" y="582" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
