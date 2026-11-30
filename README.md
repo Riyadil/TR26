@@ -1,57 +1,127 @@
 # Security Desk
 
-This is the browser prototype for the CSC 4402 Cybersecurity Incident and Vulnerability Tracking System. The download uses the same HTML, CSS, and JavaScript as the hosted prototype.
+Security Desk is the CSC 4402 Cybersecurity Incident and Vulnerability Tracking System. It gives an IT security team one place to record incidents and vulnerabilities, identify affected assets, assign analysts, and track remediation. The browser interface uses HTML, CSS, and JavaScript. A local Node.js server authenticates users and stores records in SQLite.
 
-## System features
+## System dependencies
 
-Security Desk gives an IT security team one place to record what happened, identify affected assets, assign investigations, and track fixes.
+| Dependency | Requirement |
+| --- | --- |
+| Operating system | Windows 10 or 11 for the instructions below |
+| Node.js | Node.js 24 LTS with the built-in `node:sqlite` module. [Download the Windows installer](https://nodejs.org/en/download). |
+| Browser | A current version of Edge, Chrome, or Firefox |
+| Local port | TCP port 3000 available on `127.0.0.1` |
+
+The application uses Node.js built-in modules. Setup requires only Node.js and a browser. Skip optional native-module build tools in the Windows installer. No `npm install` or separate SQLite server is required.
+
+## Set up on a new Windows PC
+
+### 1. Extract the project and verify Node.js
+
+Extract the project ZIP. Open PowerShell in the folder that contains `server.cjs`. One way is to open that folder in File Explorer, type `powershell` in the address bar, and press Enter.
+
+```powershell
+node --version
+node -e "const { DatabaseSync } = require('node:sqlite'); const db = new DatabaseSync(':memory:'); console.log(db.prepare('SELECT sqlite_version() AS version').get().version); db.close();"
+```
+
+The first command should show `v24.x.x`. The second should print a SQLite version. If Windows cannot find `node` after installation, close and reopen PowerShell.
+
+Check that the project files are arranged as follows:
+
+```text
+Security-Desk/
+  index.html
+  app.js
+  server.cjs
+  incident-data-edits.cjs
+  setup-db.cjs
+  create-user.cjs
+  database/
+    schema.sql
+```
+
+`incident-data-edits.cjs` is the module loaded by `server.cjs` to handle edits. The database folder may also contain an existing `security-desk.db`, an optional `seed.sql`, or the submission's test queries.
+
+### 2. Initialize SQLite
+
+```powershell
+node .\setup-db.cjs
+```
+
+The setup script applies `database\schema.sql` and creates `database\security-desk.db` if needed. The current schema must include `analysts`, `assets`, `incidents`, `remediation_tasks`, `vulnerabilities`, and `users`. The app can start with empty record tables. Use the UI to enter test records or use the supplied database if the submission includes one populated with synthetic data.
+
+### 3. Create an Administrator account
+
+For a fresh installation, paste this block into the same PowerShell window. Choose a password between 12 and 128 characters when prompted.
+
+```powershell
+$password = Read-Host 'Choose a Security Desk password (12-128 characters)' -AsSecureString
+try {
+    $env:SECURITY_DESK_NEW_PASSWORD = [System.Net.NetworkCredential]::new('', $password).Password
+    node .\create-user.cjs deskadmin "Desk Administrator" Administrator
+} finally {
+    Remove-Item Env:SECURITY_DESK_NEW_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Variable password -ErrorAction SilentlyContinue
+}
+```
+
+Confirm that PowerShell prints `Created deskadmin with role Administrator.` If that username already exists, sign in with its existing password or repeat the command with a different username. Account records and password hashes are stored in SQLite.
+
+### 4. Start the app
+
+```powershell
+node .\server.cjs
+```
+
+Leave PowerShell running. Open [http://127.0.0.1:3000/](http://127.0.0.1:3000/) in your browser and sign in using the account you created. Use this address to load the UI and its API from the same server. Press **Ctrl+C** in PowerShell to stop the server.
+
+A browser refresh restores a valid session. Restarting Node clears its in-memory sessions, so sign in again after a restart. Records and accounts remain in SQLite.
+
+## Screens and permissions
 
 | Screen | What you can do |
 | --- | --- |
-| **Overview** | See counts of unresolved incidents, critical vulnerabilities that still need remediation, and active assets. Review recent incidents and see the percentage of remediation tasks completed. |
-| **Incidents** | Report a security event, set its severity, link an affected asset, and assign an analyst. Track the investigation from **Open** to **Investigating** to **Resolved**. |
-| **Vulnerabilities** | Log a finding against an asset, rate it **Low**, **Medium**, **High**, or **Critical**, and track it as **Open**, **In progress**, or **Remediated**. |
-| **Assets** | Maintain an inventory of servers, databases, endpoints, and services. Mark assets **Active** or **Retired** and select them when recording incidents and findings. |
-| **Analysts** | Maintain the personnel directory used to assign incidents and remediation work. Each analyst record includes a name and a job role such as **Incident responder** or **Security engineer**. |
-| **Remediation** | Create a task for a vulnerability, assign it to an analyst, and track it as **Open**, **In progress**, or **Completed**. |
-| **Reports** | Review unresolved incidents, critical vulnerabilities that still need remediation, and completed tasks as a share of all remediation tasks. Reports update as demo records change. |
+| **Overview** | See counts of unresolved incidents, active critical vulnerabilities, and active assets. Review recent incidents and remediation progress. |
+| **Incidents** | Report an event, select a severity, link an affected asset, and assign an analyst. Track the incident from **Open** through **Investigating** to **Resolved**. |
+| **Vulnerabilities** | Log a finding, link an affected asset, and track it as **Open**, **In progress**, or **Remediated**. |
+| **Assets** | Maintain an inventory of services, servers, endpoints, and databases. Mark assets **Active** or **Retired**. |
+| **Analysts** | Maintain the personnel directory used for incident and remediation assignments. |
+| **Remediation** | Create tasks linked to vulnerabilities, assign analysts, and track tasks as **Open**, **In progress**, or **Completed**. |
+| **Reports** | Review unresolved incidents, active critical vulnerabilities, and remediation completion. |
+| **Employee Performance** | Administrators can view assigned, resolved, and unresolved incident counts and resolution rates by analyst. The query uses a SQL `LEFT JOIN` to include analysts with zero assigned incidents. Counts are based on the current assignee. |
 
-The five record screens support searching by record ID, name or title, and linked names where available. Status and severity filters appear where those fields apply. Administrators can add, edit, and delete records. The demo blocks deletion of a record while other records still reference it.
+| Role | Permissions |
+| --- | --- |
+| **Administrator** | Add and edit records across all five registers, assign work, view Employee Performance, and create Security analyst and Viewer login accounts. |
+| **Security analyst** | Browse and filter records, report incidents, log vulnerabilities, and update the status of their assigned incidents and remediation tasks. |
+| **Viewer** | Browse, search, and filter records and view general reports. |
 
-The sign-in screen demonstrates three levels of access. **Administrators** manage all five record screens and assign work. **Security analysts** can report incidents, log vulnerabilities, and change the status of their assigned incidents and remediation tasks. **Viewers** can browse, search, and filter records and read reports.
+### Try the workflow
 
-### Example workflow
+1. As Administrator, create an asset and an analyst record.
+2. Use **Create login account** to create a Security analyst account linked to that analyst record. You can also create a Viewer account from that dialog.
+3. Report an incident, link it to the asset, and assign it to the analyst.
+4. Sign in as the analyst, open the assigned incident, and mark it **Resolved**.
+5. Sign in as Administrator and open **Employee Performance**. If the incident is the analyst's only assignment, the page should show one assigned, one resolved, zero unresolved, and a 100% resolution rate.
 
-Sign in as **Administrator**, add a vulnerability linked to an asset, and create a remediation task for it. Assign that task to **Maya Chen**. Log out and sign in as **Security analyst** to mark the task **Completed**. Open **Reports** to see the updated remediation count.
+## Run the SQL test queries
 
-## Run on Windows
+If the submission includes `database\test_queries.sql`, first install the standalone [SQLite command-line tools](https://www.sqlite.org/download.html) and add the folder containing `sqlite3.exe` to your Windows PATH. This tool is only needed for the command below.
 
-1. Right-click the ZIP in File Explorer and choose **Extract All**.
-2. Open the extracted **Security-Desk-UI** folder and double-click **index.html**. Windows will open it in your default browser. You can also right-click the file and choose **Open with** to select Edge or Chrome.
-3. Under **Fill in demo credentials**, choose **Administrator**, **Security analyst**, or **Viewer**. Click **Sign in**. Use **Log out** to switch roles.
-
-Opening the file requires no Node.js, npm, PostgreSQL, or build step. If the browser limits storage for locally opened files, use the local server below. The page uses web fonts when available and falls back to system fonts.
-
-### Run on localhost with Python if installed
-
-In File Explorer, open the folder containing **index.html**. Click the address bar, type **powershell**, and press Enter. Run:
+From the project folder, after initializing and populating the database, run:
 
 ```powershell
-py -m http.server 8000 --bind 127.0.0.1
+sqlite3.exe -readonly -header -column .\database\security-desk.db ".read database/test_queries.sql"
 ```
 
-Open **http://127.0.0.1:8000/** in your browser. Press **Ctrl+C** in PowerShell to stop the server. If Windows does not recognize **py** and you have Python installed as **python**, replace **py** with **python**. If you do not have Python, open **index.html** directly.
+Compare the displayed result sets with the sample outcomes in the project report. Results depend on the records in the database.
 
-## Try the three roles
+## Troubleshooting
 
-| Role | What to check |
+| Symptom | What to check |
 | --- | --- |
-| Administrator | Open **Assets**, select **Add asset**, save a sample asset, and confirm it appears in the table. Administrators can also assign incidents and remediation tasks. |
-| Security analyst | Sign in as Maya Chen. Edit **Suspicious sign-in activity** to change its status. **Unusual outbound traffic**, assigned to Jordan Ellis, appears as **View only**. |
-| Viewer | Open **Incidents** or **Reports**. You can browse and filter records, with read-only access. |
-
-Demo changes use browser storage when available. The hosted URL, local file, and localhost can show separate saved data. This is a demo login. Real sessions and permission checks will be implemented in the Node.js API backed by PostgreSQL. Use synthetic data in this version.
-
-## Edit the UI
-
-Open **index.html** in VS Code. The HTML defines the sign-in form and workspace. The **style** block controls the layout and colors. The **script** block handles demo accounts, sample records, forms, filters, and reports. Search for **defaults** to find the sample records, **specs** for form fields, and **canCreate** and **canEdit** for the demo permission rules. Save the file and refresh the browser.
+| `Cannot find module ... server.cjs` | Run PowerShell from the extracted project folder containing `server.cjs`. |
+| `Cannot find module './incident-data-edits.cjs'` | Put the edit module next to `server.cjs`. |
+| `no such table: users` | Check that `database\schema.sql` includes the `users` table and rerun `node .\setup-db.cjs`. |
+| `Failed to fetch` | Keep Node running and open `http://127.0.0.1:3000/` in the browser. |
+| `EADDRINUSE` | Stop the previous Security Desk server if it is still using port 3000. |
