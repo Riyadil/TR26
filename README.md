@@ -13,6 +13,10 @@ Security Desk is the CSC 4402 Cybersecurity Incident and Vulnerability Tracking 
 
 The application uses Node.js built-in modules. Setup requires only Node.js and a browser. Skip optional native-module build tools in the Windows installer. No `npm install` or separate SQLite server is required.
 
+Admin username and password to start-
+username- deskadmin
+password- 12345678Qwertyui
+
 ## Set up on a new Windows PC
 
 ### 1. Extract the project and verify Node.js
@@ -35,7 +39,7 @@ Security-Desk/
   server.cjs
   incident-data-edits.cjs
   setup-db.cjs
-  create-user.cjs
+  Create-Admin.ps1
   database/
     schema.sql
 ```
@@ -44,28 +48,19 @@ Security-Desk/
 
 ### 2. Initialize SQLite
 
-```powershell
-node .\setup-db.cjs
-```
+If the ZIP already contains a populated `database\security-desk.db`, skip this command. If the sample database is supplied as `security-desk-synthetic.db`, place it in the `database` folder as `security-desk.db`. If a database is already there, stop Node and make a backup before swapping files.
 
-The setup script applies `database\schema.sql` and creates `database\security-desk.db` if needed. The current schema must include `analysts`, `assets`, `incidents`, `remediation_tasks`, `vulnerabilities`, and `users`. The app can start with empty record tables. Use the UI to enter test records or use the supplied database if the submission includes one populated with synthetic data.
+For a fresh database, run `node .\setup-db.cjs`. It applies `database\schema.sql` and creates `database\security-desk.db`. The schema must include `analysts`, `assets`, `incidents`, `remediation_tasks`, `vulnerabilities`, and `users`. The populated sample database already contains its records. You can enter records through the UI when starting with empty tables.
 
 ### 3. Create an Administrator account
 
-For a fresh installation, paste this block into the same PowerShell window. Choose a password between 12 and 128 characters when prompted.
+With `Create-Admin.ps1` next to `server.cjs`, run:
 
 ```powershell
-$password = Read-Host 'Choose a Security Desk password (12-128 characters)' -AsSecureString
-try {
-    $env:SECURITY_DESK_NEW_PASSWORD = [System.Net.NetworkCredential]::new('', $password).Password
-    node .\create-user.cjs deskadmin "Desk Administrator" Administrator
-} finally {
-    Remove-Item Env:SECURITY_DESK_NEW_PASSWORD -ErrorAction SilentlyContinue
-    Remove-Variable password -ErrorAction SilentlyContinue
-}
+.\Create-Admin.ps1
 ```
 
-Confirm that PowerShell prints `Created deskadmin with role Administrator.` If that username already exists, sign in with its existing password or repeat the command with a different username. Account records and password hashes are stored in SQLite.
+Enter a username and a password of 12–128 characters when prompted. The password input is masked. When PowerShell prints `Created Administrator: <username>`, use those credentials to sign in. The script stores a salted password hash in SQLite. If the username already exists, sign in with its existing password or rerun the script with a different username.
 
 ### 4. Start the app
 
@@ -95,6 +90,18 @@ A browser refresh restores a valid session. Restarting Node clears its in-memory
 | **Administrator** | Add and edit records across all five registers, assign work, view Employee Performance, and create Security analyst and Viewer login accounts. |
 | **Security analyst** | Browse and filter records, report incidents, log vulnerabilities, and update the status of their assigned incidents and remediation tasks. |
 | **Viewer** | Browse, search, and filter records and view general reports. |
+
+### Resolution and completion dates
+
+With the date update installed, **Incidents** shows **Resolved at** and **Remediation** shows **Completed at**. SQLite records the timestamp when the record reaches its closed status. A normal edit to a closed record preserves its timestamp. Reopening clears it, and closing again records a new timestamp. Older closed records without a recorded timestamp display **Unknown**. SQLite stores the timestamp in UTC and the browser shows it in local time.
+
+If your project includes the date-aware server and UI and your database predates that update, back up the database and stop Node. Apply the supplied `database\add-resolution-dates.sql` migration once, before starting the app:
+
+```powershell
+node -e "const {readFileSync}=require('node:fs'); const {DatabaseSync}=require('node:sqlite'); const db=new DatabaseSync('database/security-desk.db'); try { db.exec(readFileSync('database/add-resolution-dates.sql','utf8')); } finally { db.close(); }"
+```
+
+Skip this migration if the database already contains both date columns and their triggers. The migration adds the database fields and triggers. The updated frontend and server are needed to display the dates.
 
 ### Try the workflow
 

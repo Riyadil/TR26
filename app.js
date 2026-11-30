@@ -10,8 +10,9 @@ const pages = [
     "Analysts",
     "Remediation",
     "Reports",
+    "Employee Performance",
 ];
-const icons = ["▦", "◈", "△", "▣", "♙", "☑", "▤"];
+const icons = ["▦", "◈", "△", "▣", "♙", "☑", "▤", "▥"];
 const severity = ["Critical", "High", "Medium", "Low"];
 // Describe each record type, its ID prefix, and the fields shown in its table/editor.
 const specs = {
@@ -331,13 +332,73 @@ function table(key, rows) {
 }
 // Change pages and rerender all workspace content.
 function go(next) {
+    if (next === "Employee Performance" && account?.role !== "Administrator") return;
     page = next;
     render();
 }
+async function renderEmployeePerformance() {
+    const content = $("content");
+    content.innerHTML = `
+        <section class="hero">
+            <div>
+                <h1>Employee Performance</h1>
+                <p>Incident outcomes by current assignee.</p>
+            </div>
+        </section>
+        <section class="panel">
+            <p role="status">Loading employee performance…</p>
+            <div class="scroll" hidden>
+                <table>
+                    <thead>
+                        <tr><th>Analyst ID</th><th>Analyst</th><th>Assigned</th>
+                            <th>Resolved</th><th>Unresolved</th><th>Resolution rate</th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+    `;
+
+    const message = content.querySelector('[role="status"]');
+    const table = content.querySelector(".scroll");
+
+    try {
+        const response = await fetch("/api/reports/employee-performance");
+        if (!response.ok) {
+            throw new Error(`Could not load employee performance (HTTP ${response.status}).`);
+        }
+        const analysts = await response.json();
+        if (!analysts.length) {
+            message.textContent = "No analysts have been added yet.";
+            return;
+        }
+
+        const tbody = table.querySelector("tbody");
+        for (const analyst of analysts) {
+            const row = tbody.insertRow();
+            for (const value of [
+                analyst.analyst_id,
+                analyst.analyst_name,
+                analyst.assigned_count,
+                analyst.resolved_count,
+                analyst.unresolved_count,
+                analyst.resolution_rate === null ? "—" : `${analyst.resolution_rate}%`,
+            ]) {
+                row.insertCell().textContent = value;
+            }
+        }
+        message.hidden = true;
+        table.hidden = false;
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
 // Render navigation, metrics, reports, and record registers for the active page.
 function render() {
     $("crumb").textContent = page;
     document.querySelector("nav").innerHTML = pages
+        .filter(name => name !== "Employee Performance" || account?.role === "Administrator")
         .map(
             (name, i) =>
                 '<button data-page="' +
@@ -351,6 +412,11 @@ function render() {
                 "</button>",
         )
         .join("");
+    if (page === "Employee Performance") {
+        renderEmployeePerformance();
+        return;
+    }
+
     const unresolved = db.Incidents.filter(
         (r) => r.status !== "Resolved",
     );
@@ -544,7 +610,7 @@ function openEditor(key, id) {
     const analyst = account.role === "Security analyst";
     $("formTitle").textContent =
         (editing ? "Edit " : "Add ") + specs[key].one;
-    $("remove").hidden = !editing || analyst;
+    $("remove").hidden = true;
     $("formHelp").hidden = !(editing && analyst);
     $("fields").innerHTML = specs[key].fields
         .filter(
@@ -614,309 +680,308 @@ document.addEventListener("input", (event) => {
 // Close the editor without saving.
 $("cancel").onclick = () => $("editor").close();
 // Validate and save a new or edited record.
+const createRoutes = {
+    Incidents: { endpoint: "/api/incidents", label: "Incident" },
+    Assets: { endpoint: "/api/assets", label: "Asset" },
+    Analysts: { endpoint: "/api/analysts", label: "Analyst" },
+    Vulnerabilities: { endpoint: "/api/vulnerabilities", label: "Vulnerability" },
+    Remediation: { endpoint: "/api/remediation", label: "Remediation task" },
+};
 
-    const createRoutes = {
-        Incidents: { endpoint: "/api/incidents", label: "Incident" },
-        Assets: { endpoint: "/api/assets", label: "Asset" },
-        Analysts: { endpoint: "/api/analysts", label: "Analyst" },
-        Vulnerabilities: { endpoint: "/api/vulnerabilities", label: "Vulnerability" },
-        Remediation: { endpoint: "/api/remediation", label: "Remediation task" },
-    };
+$("form").onsubmit = async (event) => {
+    event.preventDefault();
 
-    $("form").onsubmit = async (event) => {
-        event.preventDefault();
+    const key = formPage;
+    const route = createRoutes[key];
+    const editedRow = editing;
 
-        const key = formPage;
-        const route = createRoutes[key];
-        const editedRow = editing;
+    if (!route || (editedRow ? !canEdit(key, editedRow) : !canCreate(key))) return;
 
-        if (!route || (editedRow ? !canEdit(key, editedRow) : !canCreate(key))) return;
+    const form = event.currentTarget;
+    const button = form.querySelector("button.primary");
+    if (button.disabled) return;
 
-        const form = event.currentTarget;
-        const button = form.querySelector("button.primary");
-        if (button.disabled) return;
+    const data = Object.fromEntries(new FormData(form));
 
-        const data = Object.fromEntries(new FormData(form));
-
-        if (typeof data.title === "string") {
-            data.title = data.title.trim();
-            if (!data.title) {
-                form.elements.title.focus();
-                return;
-            }
-        }
-
-        const endpoint = editedRow
-            ? `${route.endpoint}/${encodeURIComponent(editedRow.id)}`
-            : route.endpoint;
-
-        button.disabled = true;
-
-        try {
-            const response = await fetch(endpoint, {
-                method: editedRow ? "PATCH" : "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(data),
-            });
-
-            const saved = await response.json();
-            if (!response.ok) throw new Error(saved.error || "Could not save the record.");
-
-            if (editedRow) {
-                db[key] = db[key].map(row => row.id === saved.id ? saved : row);
-            } else {
-                db[key].unshift(saved);
-            }
-
-            $("editor").close();
-            render();
-            notify(editedRow ? `${route.label} updated.` : `${route.label} created.`);
-        } catch (error) {
-            alert(error.message);
-        } finally {
-            button.disabled = false;
-        }
-    };
-    // Delete an administrator-selected record only if it has no linked references.
-    $("remove").onclick = () => {
-        if (!editing || account?.role !== "Administrator") return;
-        const referenced = Object.entries(specs).some(([key, spec]) =>
-            spec.fields.some(
-                ([field, , source]) =>
-                    source === formPage &&
-                    db[key].some((row) => row[field] === editing.id),
-            ),
-        );
-        if (referenced) {
-            notify("Update linked records before deleting this record.");
+    if (typeof data.title === "string") {
+        data.title = data.title.trim();
+        if (!data.title) {
+            form.elements.title.focus();
             return;
         }
-        if (!confirm("Delete " + editing.title + "?")) return;
-        db[formPage] = db[formPage].filter((row) => row.id !== editing.id);
-        const persisted = save();
+    }
+
+    const endpoint = editedRow
+        ? `${route.endpoint}/${encodeURIComponent(editedRow.id)}`
+        : route.endpoint;
+
+    button.disabled = true;
+
+    try {
+        const response = await fetch(endpoint, {
+            method: editedRow ? "PATCH" : "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+        });
+
+        const saved = await response.json();
+        if (!response.ok) throw new Error(saved.error || "Could not save the record.");
+
+        if (editedRow) {
+            db[key] = db[key].map(row => row.id === saved.id ? saved : row);
+        } else {
+            db[key].unshift(saved);
+        }
+
         $("editor").close();
         render();
-        notify(
-            persisted
-                ? "Record deleted."
-                : "Record deleted for this session.",
-        );
-    };
-    // Authenticate one of the  accounts and enter the workspace.
-    $("loginForm").onsubmit = async (event) => {
-        event.preventDefault();
-
-        const form = event.currentTarget;
-        const button = form.querySelector("button.primary");
-        const loginError = $("loginError");
-
-        if (button.disabled) return;
-        button.disabled = true;
-        loginError.hidden = true;
-
-        try {
-            const loginResponse = await fetch("/api/login", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    username: $("username").value,
-                    password: $("password").value,
-                }),
-            });
-
-            const result = await loginResponse.json();
-            if (!loginResponse.ok) throw new Error(result.error);
-
-            const dataResponse = await fetch("/api/incident-data");
-            if (!dataResponse.ok) throw new Error("Could not load Security Desk records.");
-
-            Object.assign(db, await dataResponse.json());
-            account = result;
-            form.reset();
-            showWorkspace();
-        } catch (error) {
-            loginError.textContent = error.message;
-            loginError.hidden = false;
-        } finally {
-            button.disabled = false;
-        }
-    };
-    // Clear the session state and return to the login screen.
-    $("logout").onclick = async () => {
-        try {
-            const response = await fetch("/api/logout", { method: "POST" });
-            if (!response.ok) throw new Error("Could not sign out. Try again.");
-
-            account = null;
-            editing = null;
-            $("notice").textContent = "";
-            showWorkspace();
-            $("username").focus();
-        } catch (error) {
-            notify(error.message);
-        }
-    };
-
-    if (!$("openUserEditor")) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "secondary";
-        button.id = "openUserEditor";
-        button.textContent = "Create login account";
-        button.hidden = true;
-        $("logout").before(button);
+        notify(editedRow ? `${route.label} updated.` : `${route.label} created.`);
+    } catch (error) {
+        alert(error.message);
+    } finally {
+        button.disabled = false;
     }
+};
+// Delete an administrator-selected record only if it has no linked references.
+$("remove").onclick = () => {
+    if (!editing || account?.role !== "Administrator") return;
+    const referenced = Object.entries(specs).some(([key, spec]) =>
+        spec.fields.some(
+            ([field, , source]) =>
+                source === formPage &&
+                db[key].some((row) => row[field] === editing.id),
+        ),
+    );
+    if (referenced) {
+        notify("Update linked records before deleting this record.");
+        return;
+    }
+    if (!confirm("Delete " + editing.title + "?")) return;
+    db[formPage] = db[formPage].filter((row) => row.id !== editing.id);
+    const persisted = save();
+    $("editor").close();
+    render();
+    notify(
+        persisted
+            ? "Record deleted."
+            : "Record deleted for this session.",
+    );
+};
+// Authenticate one of the  accounts and enter the workspace.
+$("loginForm").onsubmit = async (event) => {
+    event.preventDefault();
 
-    if (!$("userEditor")) {
-        document.body.insertAdjacentHTML("beforeend", `
-        <dialog id="userEditor" aria-labelledby="userEditorTitle">
-            <form id="userForm">
-                <h2 id="userEditorTitle">Create login account</h2>
+    const form = event.currentTarget;
+    const button = form.querySelector("button.primary");
+    const loginError = $("loginError");
 
+    if (button.disabled) return;
+    button.disabled = true;
+    loginError.hidden = true;
+
+    try {
+        const loginResponse = await fetch("/api/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                username: $("username").value,
+                password: $("password").value,
+            }),
+        });
+
+        const result = await loginResponse.json();
+        if (!loginResponse.ok) throw new Error(result.error);
+
+        const dataResponse = await fetch("/api/incident-data");
+        if (!dataResponse.ok) throw new Error("Could not load Security Desk records.");
+
+        Object.assign(db, await dataResponse.json());
+        account = result;
+        form.reset();
+        showWorkspace();
+    } catch (error) {
+        loginError.textContent = error.message;
+        loginError.hidden = false;
+    } finally {
+        button.disabled = false;
+    }
+};
+// Clear the session state and return to the login screen.
+$("logout").onclick = async () => {
+    try {
+        const response = await fetch("/api/logout", { method: "POST" });
+        if (!response.ok) throw new Error("Could not sign out. Try again.");
+
+        account = null;
+        editing = null;
+        $("notice").textContent = "";
+        showWorkspace();
+        $("username").focus();
+    } catch (error) {
+        notify(error.message);
+    }
+};
+
+if (!$("openUserEditor")) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary";
+    button.id = "openUserEditor";
+    button.textContent = "Create login account";
+    button.hidden = true;
+    $("logout").before(button);
+}
+
+if (!$("userEditor")) {
+    document.body.insertAdjacentHTML("beforeend", `
+    <dialog id="userEditor" aria-labelledby="userEditorTitle">
+        <form id="userForm">
+            <h2 id="userEditorTitle">Create login account</h2>
+
+            <label>
+                Username
+                <input name="username" required minlength="3"
+                       maxlength="40" autocomplete="off">
+            </label>
+
+            <label>
+                Display name
+                <input name="name" required maxlength="120">
+            </label>
+
+            <label>
+                Role
+                <select name="role">
+                    <option value="Viewer">Viewer</option>
+                    <option value="Security analyst">Security analyst</option>
+                </select>
+            </label>
+
+            <div id="userAnalystField" hidden>
                 <label>
-                    Username
-                    <input name="username" required minlength="3"
-                           maxlength="40" autocomplete="off">
+                    Analyst record
+                    <select name="analystId" disabled></select>
                 </label>
+            </div>
 
-                <label>
-                    Display name
-                    <input name="name" required maxlength="120">
-                </label>
+            <label>
+                Password
+                <input name="password" type="password" required
+                       minlength="12" maxlength="128"
+                       autocomplete="new-password">
+            </label>
 
-                <label>
-                    Role
-                    <select name="role">
-                        <option value="Viewer">Viewer</option>
-                        <option value="Security analyst">Security analyst</option>
-                    </select>
-                </label>
+            <p id="userFormError" role="alert" hidden></p>
 
-                <div id="userAnalystField" hidden>
-                    <label>
-                        Analyst record
-                        <select name="analystId" disabled></select>
-                    </label>
-                </div>
+            <div class="actions">
+                <button type="button" class="secondary" id="cancelUserEditor">
+                    Cancel
+                </button>
+                <button type="submit" class="primary">Create account</button>
+            </div>
+        </form>
+    </dialog>
+`);
+}
 
-                <label>
-                    Password
-                    <input name="password" type="password" required
-                           minlength="12" maxlength="128"
-                           autocomplete="new-password">
-                </label>
+const userForm = $("userForm");
+const userEditor = $("userEditor");
+const analystSelect = userForm.elements.analystId;
 
-                <p id="userFormError" role="alert" hidden></p>
+function updateAccountButton() {
+    $("openUserEditor").hidden = account?.role !== "Administrator";
+}
 
-                <div class="actions">
-                    <button type="button" class="secondary" id="cancelUserEditor">
-                        Cancel
-                    </button>
-                    <button type="submit" class="primary">Create account</button>
-                </div>
-            </form>
-        </dialog>
-    `);
-    }
+function updateAnalystField() {
+    const needsAnalyst = userForm.elements.role.value === "Security analyst";
+    $("userAnalystField").hidden = !needsAnalyst;
+    analystSelect.disabled = !needsAnalyst;
+    analystSelect.required = needsAnalyst;
+}
 
-    const userForm = $("userForm");
-    const userEditor = $("userEditor");
-    const analystSelect = userForm.elements.analystId;
+$("openUserEditor").onclick = () => {
+    if (account?.role !== "Administrator") return;
 
-    function updateAccountButton() {
-        $("openUserEditor").hidden = account?.role !== "Administrator";
-    }
+    userForm.reset();
+    $("userFormError").hidden = true;
 
-    function updateAnalystField() {
-        const needsAnalyst = userForm.elements.role.value === "Security analyst";
-        $("userAnalystField").hidden = !needsAnalyst;
-        analystSelect.disabled = !needsAnalyst;
-        analystSelect.required = needsAnalyst;
-    }
+    analystSelect.replaceChildren(
+        new Option("Select an analyst", ""),
+        ...db.Analysts.map(analyst => new Option(analyst.title, analyst.id))
+    );
 
-    $("openUserEditor").onclick = () => {
-        if (account?.role !== "Administrator") return;
+    updateAnalystField();
+    userEditor.showModal();
+};
 
-        userForm.reset();
-        $("userFormError").hidden = true;
+userForm.elements.role.onchange = updateAnalystField;
+$("cancelUserEditor").onclick = () => userEditor.close();
+userEditor.addEventListener("close", () => userForm.reset());
 
-        analystSelect.replaceChildren(
-            new Option("Select an analyst", ""),
-            ...db.Analysts.map(analyst => new Option(analyst.title, analyst.id))
-        );
+userForm.onsubmit = async (event) => {
+    event.preventDefault();
+    if (account?.role !== "Administrator") return;
 
-        updateAnalystField();
-        userEditor.showModal();
-    };
+    const button = userForm.querySelector('button[type="submit"]');
+    const errorMessage = $("userFormError");
 
-    userForm.elements.role.onchange = updateAnalystField;
-    $("cancelUserEditor").onclick = () => userEditor.close();
-    userEditor.addEventListener("close", () => userForm.reset());
+    if (button.disabled) return;
+    button.disabled = true;
+    errorMessage.hidden = true;
 
-    userForm.onsubmit = async (event) => {
-        event.preventDefault();
-        if (account?.role !== "Administrator") return;
+    try {
+        const data = Object.fromEntries(new FormData(userForm));
+        const response = await fetch("/api/users", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+        });
 
-        const button = userForm.querySelector('button[type="submit"]');
-        const errorMessage = $("userFormError");
-
-        if (button.disabled) return;
-        button.disabled = true;
-        errorMessage.hidden = true;
-
-        try {
-            const data = Object.fromEntries(new FormData(userForm));
-            const response = await fetch("/api/users", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(data),
-            });
-
-            const result = await response.json();
-            if (!response.ok) {
-                throw new Error(result.error || "Could not create account.");
-            }
-
-            userEditor.close();
-            notify(`Login account created for ${result.username}.`);
-        } catch (error) {
-            errorMessage.textContent = error.message;
-            errorMessage.hidden = false;
-        } finally {
-            button.disabled = false;
+        const result = await response.json();
+        if (!response.ok) {
+            throw new Error(result.error || "Could not create account.");
         }
-    };
 
-    updateAccountButton();
-
-    for (const button of document.querySelectorAll("[data-demo]")) {
-        (button.closest(".demo-accounts") ?? button).remove();
+        userEditor.close();
+        notify(`Login account created for ${result.username}.`);
+    } catch (error) {
+        errorMessage.textContent = error.message;
+        errorMessage.hidden = false;
+    } finally {
+        button.disabled = false;
     }
+};
 
-    async function restoreSession() {
-        try {
-            const sessionResponse = await fetch("/api/session");
+updateAccountButton();
 
-            if (sessionResponse.status === 401) return;
-            if (!sessionResponse.ok) {
-                throw new Error(`Could not check your session (${sessionResponse.status}).`);
-            }
+for (const button of document.querySelectorAll("[data-demo]")) {
+    (button.closest(".demo-accounts") ?? button).remove();
+}
 
-            const currentAccount = await sessionResponse.json();
-            const dataResponse = await fetch("/api/incident-data");
+async function restoreSession() {
+    try {
+        const sessionResponse = await fetch("/api/session");
 
-            if (dataResponse.status === 401) return;
-            if (!dataResponse.ok) {
-                throw new Error("Could not load Security Desk records.");
-            }
-
-            Object.assign(db, await dataResponse.json());
-            account = currentAccount;
-            showWorkspace();
-        } catch (error) {
-            $("loginError").textContent = error.message;
-            $("loginError").hidden = false;
+        if (sessionResponse.status === 401) return;
+        if (!sessionResponse.ok) {
+            throw new Error(`Could not check your session (${sessionResponse.status}).`);
         }
-    }
 
-    restoreSession();
+        const currentAccount = await sessionResponse.json();
+        const dataResponse = await fetch("/api/incident-data");
+
+        if (dataResponse.status === 401) return;
+        if (!dataResponse.ok) {
+            throw new Error("Could not load Security Desk records.");
+        }
+
+        Object.assign(db, await dataResponse.json());
+        account = currentAccount;
+        showWorkspace();
+    } catch (error) {
+        $("loginError").textContent = error.message;
+        $("loginError").hidden = false;
+    }
+}
+
+restoreSession();
