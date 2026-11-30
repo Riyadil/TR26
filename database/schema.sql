@@ -21,6 +21,22 @@ CREATE TABLE IF NOT EXISTS analysts (
     job_role TEXT NOT NULL CHECK (job_role IN ('Incident responder', 'Security engineer', 'SOC analyst'))
 ) STRICT;
 
+CREATE TABLE IF NOT EXISTS users (
+    username TEXT PRIMARY KEY NOT NULL,
+    display_name TEXT NOT NULL,
+    password_salt TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (
+        role IN ('Administrator', 'Security analyst', 'Viewer')
+    ),
+    analyst_id TEXT UNIQUE
+        REFERENCES analysts(analyst_id) ON DELETE RESTRICT,
+    CHECK (
+        (role = 'Security analyst' AND analyst_id IS NOT NULL)
+        OR (role IN ('Administrator', 'Viewer') AND analyst_id IS NULL)
+    )
+) STRICT;
+
 CREATE TABLE IF NOT EXISTS incidents (
     incident_id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT NOT NULL CHECK (length(trim(title)) BETWEEN 1 AND 120),

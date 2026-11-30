@@ -642,6 +642,9 @@
                   <button type="button" class="secondary" id="logout">
                      Log out
                   </button>
+                  <button type="button" class="secondary" id="openUserEditor" hidden>
+    Create login account
+</button>
                </div>
             </div>
             <div class="content" id="content"></div>
@@ -664,6 +667,50 @@
          </form>
       </dialog>
       <div id="notice" role="status"></div>
+      <dialog id="userEditor" aria-labelledby="userEditorTitle">
+    <form id="userForm">
+        <h2 id="userEditorTitle">Create login account</h2>
+
+        <label>
+            Username
+            <input name="username" required minlength="3" maxlength="40"
+                   pattern="[a-zA-Z0-9._\-]{3,40}" autocomplete="off">
+        </label>
+
+        <label>
+            Display name
+            <input name="name" required maxlength="120" autocomplete="off">
+        </label>
+
+        <label>
+            Role
+            <select name="role">
+                <option value="Viewer">Viewer</option>
+                <option value="Security analyst">Security analyst</option>
+            </select>
+        </label>
+
+        <div id="userAnalystField" hidden>
+            <label>
+                Analyst record
+                <select name="analystId" disabled></select>
+            </label>
+        </div>
+
+        <label>
+            Password
+            <input name="password" type="password" required minlength="12"
+                   maxlength="128" autocomplete="new-password">
+        </label>
+
+        <p id="userFormError" role="alert" hidden></p>
+
+        <div class="actions">
+            <button type="button" class="secondary" id="cancelUserEditor">Cancel</button>
+            <button type="submit" class="primary">Create account</button>
+        </div>
+    </form>
+</dialog>
     <script src="./app.js"></script>
    </body>
 </html>
