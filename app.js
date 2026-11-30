@@ -349,10 +349,24 @@ async function renderEmployeePerformance() {
             <p role="status">Loading employee performance…</p>
             <div class="scroll" hidden>
                 <table>
-                    <thead>
-                        <tr><th>Analyst ID</th><th>Analyst</th><th>Assigned</th>
-                            <th>Resolved</th><th>Unresolved</th><th>Resolution rate</th></tr>
-                    </thead>
+                   <thead>
+    <tr>
+        <th scope="col" rowspan="2">Analyst ID</th>
+        <th scope="col" rowspan="2">Analyst</th>
+        <th scope="colgroup" colspan="4">Incidents</th>
+        <th scope="colgroup" colspan="4">Remediation tasks</th>
+    </tr>
+    <tr>
+        <th scope="col">Assigned</th>
+        <th scope="col">Resolved</th>
+        <th scope="col">Unresolved</th>
+        <th scope="col">Resolution rate</th>
+        <th scope="col">Assigned</th>
+        <th scope="col">Completed</th>
+        <th scope="col">Pending</th>
+        <th scope="col">Completion rate</th>
+    </tr>
+</thead>
                     <tbody></tbody>
                 </table>
             </div>
@@ -383,6 +397,10 @@ async function renderEmployeePerformance() {
                 analyst.resolved_count,
                 analyst.unresolved_count,
                 analyst.resolution_rate === null ? "—" : `${analyst.resolution_rate}%`,
+                analyst.tasks_assigned_count,
+                analyst.tasks_completed_count,
+                analyst.tasks_pending_count,
+                analyst.completion_rate === null ? "—" : `${analyst.completion_rate}%`,
             ]) {
                 row.insertCell().textContent = value;
             }

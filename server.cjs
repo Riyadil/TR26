@@ -213,16 +213,38 @@ const updateAssignedStatus = {
 };
 
 const employeePerformance = db.prepare(`
-    SELECT a.analyst_id, a.name AS analyst_name,
-           COUNT(i.incident_id) AS assigned_count,
-           COUNT(CASE WHEN i.status = 'Resolved' THEN 1 END) AS resolved_count,
-           COUNT(CASE WHEN i.status IN ('Open', 'Investigating') THEN 1 END) AS unresolved_count,
-           ROUND(100.0 * COUNT(CASE WHEN i.status = 'Resolved' THEN 1 END)
-                 / NULLIF(COUNT(i.incident_id), 0), 1) AS resolution_rate
+    WITH incident_totals AS (
+        SELECT analyst_id,
+               COUNT(*) AS assigned_count,
+               COUNT(CASE WHEN status = 'Resolved' THEN 1 END) AS resolved_count
+        FROM incidents
+        WHERE analyst_id IS NOT NULL
+        GROUP BY analyst_id
+    ),
+    remediation_totals AS (
+        SELECT analyst_id,
+               COUNT(*) AS assigned_count,
+               COUNT(CASE WHEN status = 'Completed' THEN 1 END) AS completed_count
+        FROM remediation_tasks
+        WHERE analyst_id IS NOT NULL
+        GROUP BY analyst_id
+    )
+    SELECT a.analyst_id,
+           a.name AS analyst_name,
+           COALESCE(i.assigned_count, 0) AS assigned_count,
+           COALESCE(i.resolved_count, 0) AS resolved_count,
+           COALESCE(i.assigned_count - i.resolved_count, 0) AS unresolved_count,
+           ROUND(100.0 * i.resolved_count / NULLIF(i.assigned_count, 0), 1)
+               AS resolution_rate,
+           COALESCE(r.assigned_count, 0) AS tasks_assigned_count,
+           COALESCE(r.completed_count, 0) AS tasks_completed_count,
+           COALESCE(r.assigned_count - r.completed_count, 0) AS tasks_pending_count,
+           ROUND(100.0 * r.completed_count / NULLIF(r.assigned_count, 0), 1)
+               AS completion_rate
     FROM analysts AS a
-    LEFT JOIN incidents AS i ON i.analyst_id = a.analyst_id
-    GROUP BY a.analyst_id, a.name
-    ORDER BY resolved_count DESC, a.name, a.analyst_id
+    LEFT JOIN incident_totals AS i ON i.analyst_id = a.analyst_id
+    LEFT JOIN remediation_totals AS r ON r.analyst_id = a.analyst_id
+    ORDER BY resolved_count DESC, tasks_completed_count DESC, a.name, a.analyst_id
 `);
 const handleRecordEdit = createEditHandler(db, json);
 
