@@ -1,134 +1,112 @@
-# Security Desk
+## Application Installation and Execution
 
-Security Desk is the CSC 4402 Cybersecurity Incident and Vulnerability Tracking System. It gives an IT security team one place to record incidents and vulnerabilities, identify affected assets, assign analysts, and track remediation. The browser interface uses HTML, CSS, and JavaScript. A local Node.js server authenticates users and stores records in SQLite.
+### Step 1: Install Node.js
 
-## System dependencies
+Install Node.js version 24 or later from https://nodejs.org/.
 
-| Dependency | Requirement |
-| --- | --- |
-| Operating system | Windows 10 or 11 for the instructions below |
-| Node.js | Node.js 24 LTS with the built-in `node:sqlite` module. [Download the Windows installer](https://nodejs.org/en/download). |
-| Browser | A current version of Edge, Chrome, or Firefox |
-| Local port | TCP port 3000 available on `127.0.0.1` |
-
-The application uses Node.js built-in modules. Setup requires only Node.js and a browser. Skip optional native-module build tools in the Windows installer. No `npm install` or separate SQLite server is required.
-
-Admin username and password to start-
-username- deskadmin
-password- 12345678Qwertyui
-
-## Set up on a new Windows PC
-
-### 1. Extract the project and verify Node.js
-
-Extract the project ZIP. Open PowerShell in the folder that contains `server.cjs`. One way is to open that folder in File Explorer, type `powershell` in the address bar, and press Enter.
+Verify the installation:
 
 ```powershell
 node --version
-node -e "const { DatabaseSync } = require('node:sqlite'); const db = new DatabaseSync(':memory:'); console.log(db.prepare('SELECT sqlite_version() AS version').get().version); db.close();"
 ```
 
-The first command should show `v24.x.x`. The second should print a SQLite version. If Windows cannot find `node` after installation, close and reopen PowerShell.
+No additional npm packages or SQLite installation is required.
 
-Check that the project files are arranged as follows:
+### Step 2: Download the Project
 
-```text
-Security-Desk/
-  index.html
-  app.js
-  server.cjs
-  incident-data-edits.cjs
-  setup-db.cjs
-  Create-Admin.ps1
-  database/
-    schema.sql
+Download and extract the submitted ZIP file or clone the repository:
+
+```powershell
+git clone https://github.com/Riyadil/TR26.git
+cd TR26
 ```
 
-`incident-data-edits.cjs` is the module loaded by `server.cjs` to handle edits. The database folder may also contain an existing `security-desk.db`, an optional `seed.sql`, or the submission's test queries.
+Open PowerShell in the project root directory.
 
-### 2. Initialize SQLite
+### Step 3: Database Setup
 
-If the ZIP already contains a populated `database\security-desk.db`, skip this command. If the sample database is supplied as `security-desk-synthetic.db`, place it in the `database` folder as `security-desk.db`. If a database is already there, stop Node and make a backup before swapping files.
+The application database is provided at [database/security-desk.db](database/security-desk.db).
 
-For a fresh database, run `node .\setup-db.cjs`. It applies `database\schema.sql` and creates `database\security-desk.db`. The schema must include `analysts`, `assets`, `incidents`, `remediation_tasks`, `vulnerabilities`, and `users`. The populated sample database already contains its records. You can enter records through the UI when starting with empty tables.
+The database is supplied with sample data. No database initialization is required for normal execution.
 
-### 3. Create an Administrator account
+To initialize a fresh database, if necessary, run:
 
-With `Create-Admin.ps1` next to `server.cjs`, run:
+```powershell
+node setup-db.cjs
+```
+
+### Step 4: Create an Administrator Account
+
+Execute the supplied [Create-Admin.ps1](Create-Admin.ps1) script:
 
 ```powershell
 .\Create-Admin.ps1
 ```
 
-Enter a username and a password of 12–128 characters when prompted. The password input is masked. When PowerShell prints `Created Administrator: <username>`, use those credentials to sign in. The script stores a salted password hash in SQLite. If the username already exists, sign in with its existing password or rerun the script with a different username.
+When prompted, enter:
 
-### 4. Start the app
+- Administrator username: 3–40 characters.
+- Administrator password: 12–128 characters.
 
-```powershell
-node .\server.cjs
-```
+The password is masked during entry and stored as a salted hash in the SQLite database.
 
-Leave PowerShell running. Open [http://127.0.0.1:3000/](http://127.0.0.1:3000/) in your browser and sign in using the account you created. Use this address to load the UI and its API from the same server. Press **Ctrl+C** in PowerShell to stop the server.
-
-A browser refresh restores a valid session. Restarting Node clears its in-memory sessions, so sign in again after a restart. Records and accounts remain in SQLite.
-
-## Screens and permissions
-
-| Screen | What you can do |
-| --- | --- |
-| **Overview** | See counts of unresolved incidents, active critical vulnerabilities, and active assets. Review recent incidents and remediation progress. |
-| **Incidents** | Report an event, select a severity, link an affected asset, and assign an analyst. Track the incident from **Open** through **Investigating** to **Resolved**. |
-| **Vulnerabilities** | Log a finding, link an affected asset, and track it as **Open**, **In progress**, or **Remediated**. |
-| **Assets** | Maintain an inventory of services, servers, endpoints, and databases. Mark assets **Active** or **Retired**. |
-| **Analysts** | Maintain the personnel directory used for incident and remediation assignments. |
-| **Remediation** | Create tasks linked to vulnerabilities, assign analysts, and track tasks as **Open**, **In progress**, or **Completed**. |
-| **Reports** | Review unresolved incidents, active critical vulnerabilities, and remediation completion. |
-| **Employee Performance** | Administrators can view assigned, resolved, and unresolved incident counts and resolution rates by analyst. The query uses a SQL `LEFT JOIN` to include analysts with zero assigned incidents. Counts are based on the current assignee. |
-
-| Role | Permissions |
-| --- | --- |
-| **Administrator** | Add and edit records across all five registers, assign work, view Employee Performance, and create Security analyst and Viewer login accounts. |
-| **Security analyst** | Browse and filter records, report incidents, log vulnerabilities, and update the status of their assigned incidents and remediation tasks. |
-| **Viewer** | Browse, search, and filter records and view general reports. |
-
-### Resolution and completion dates
-
-With the date update installed, **Incidents** shows **Resolved at** and **Remediation** shows **Completed at**. SQLite records the timestamp when the record reaches its closed status. A normal edit to a closed record preserves its timestamp. Reopening clears it, and closing again records a new timestamp. Older closed records without a recorded timestamp display **Unknown**. SQLite stores the timestamp in UTC and the browser shows it in local time.
-
-If your project includes the date-aware server and UI and your database predates that update, back up the database and stop Node. Apply the supplied `database\add-resolution-dates.sql` migration once, before starting the app:
+If PowerShell blocks script execution, run:
 
 ```powershell
-node -e "const {readFileSync}=require('node:fs'); const {DatabaseSync}=require('node:sqlite'); const db=new DatabaseSync('database/security-desk.db'); try { db.exec(readFileSync('database/add-resolution-dates.sql','utf8')); } finally { db.close(); }"
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\Create-Admin.ps1
 ```
 
-Skip this migration if the database already contains both date columns and their triggers. The migration adds the database fields and triggers. The updated frontend and server are needed to display the dates.
+This execution policy change applies only to the current PowerShell session.
 
-### Try the workflow
-
-1. As Administrator, create an asset and an analyst record.
-2. Use **Create login account** to create a Security analyst account linked to that analyst record. You can also create a Viewer account from that dialog.
-3. Report an incident, link it to the asset, and assign it to the analyst.
-4. Sign in as the analyst, open the assigned incident, and mark it **Resolved**.
-5. Sign in as Administrator and open **Employee Performance**. If the incident is the analyst's only assignment, the page should show one assigned, one resolved, zero unresolved, and a 100% resolution rate.
-
-## Run the SQL test queries
-
-If the submission includes `database\test_queries.sql`, first install the standalone [SQLite command-line tools](https://www.sqlite.org/download.html) and add the folder containing `sqlite3.exe` to your Windows PATH. This tool is only needed for the command below.
-
-From the project folder, after initializing and populating the database, run:
+### Step 5: Start the Application
 
 ```powershell
-sqlite3.exe -readonly -header -column .\database\security-desk.db ".read database/test_queries.sql"
+node server.cjs
 ```
 
-Compare the displayed result sets with the sample outcomes in the project report. Results depend on the records in the database.
+Open the application in a web browser:
 
-## Troubleshooting
+http://127.0.0.1:3000/
 
-| Symptom | What to check |
-| --- | --- |
-| `Cannot find module ... server.cjs` | Run PowerShell from the extracted project folder containing `server.cjs`. |
-| `Cannot find module './incident-data-edits.cjs'` | Put the edit module next to `server.cjs`. |
-| `no such table: users` | Check that `database\schema.sql` includes the `users` table and rerun `node .\setup-db.cjs`. |
-| `Failed to fetch` | Keep Node running and open `http://127.0.0.1:3000/` in the browser. |
-| `EADDRINUSE` | Stop the previous Security Desk server if it is still using port 3000. |
+Sign in using the administrator credentials created in Step 4.
+
+Keep the terminal running while using the application. Press `Ctrl+C` to stop the server.
+
+## Executing the Five Test Queries
+
+The test queries and a separate testing database are provided in the [database/Testing](database/Testing/) directory.
+
+- [Executable Test Queries](database/Testing/test_queries.cjs)
+- [Testing Database](database/Testing/security-desk.db)
+
+Run all five test queries from the project root directory:
+
+```powershell
+node database/Testing/test_queries.cjs
+```
+
+To execute a specific query, provide its number as an argument:
+
+```powershell
+node database/Testing/test_queries.cjs 1
+node database/Testing/test_queries.cjs 2
+node database/Testing/test_queries.cjs 3
+node database/Testing/test_queries.cjs 4
+node database/Testing/test_queries.cjs 5
+```
+
+The results are displayed in the terminal. Starting the application server is not required for database testing.
+
+## Quick Reference for Grading
+
+| Operation | Command |
+|---|---|
+| Verify Node.js | `node --version` |
+| Create administrator | `.\Create-Admin.ps1` |
+| Start application | `node server.cjs` |
+| Execute all five queries | `node database/Testing/test_queries.cjs` |
+| Execute individual query | `node database/Testing/test_queries.cjs 1` |
+| Initialize fresh database (optional) | `node setup-db.cjs` |
+
+Application URL: http://127.0.0.1:3000/
