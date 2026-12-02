@@ -102,7 +102,7 @@ The results are displayed in the terminal. Starting the application server is no
 
 [View the E-R Diagram and Relational Schemas](database/diagrams/README.md)
 
-## Quick Reference for Grading
+## Quick Setup Guide
 
 | Operation | Command |
 |---|---|
