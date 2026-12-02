@@ -98,6 +98,10 @@ node database/Testing/test_queries.cjs 5
 
 The results are displayed in the terminal. Starting the application server is not required for database testing.
 
+## Database Design
+
+[View the E-R Diagram and Relational Schemas](database/diagrams/README.md)
+
 ## Quick Reference for Grading
 
 | Operation | Command |
