@@ -110,6 +110,8 @@ The test queries and a separate testing database are provided in the [database/T
 
 - [Executable Test Queries](database/Testing/test_queries.cjs)
 - [Testing Database](database/Testing/security-desk.db)
+- [Windows Batch File for the Test Queries](database/Testing/run_test_queries.bat)
+- [Test Queries as an SQL Script](database/Testing/test_queries.sql)
 
 Run all five test queries from the project root directory:
 
@@ -129,6 +131,51 @@ node database/Testing/test_queries.cjs 5
 
 The results are displayed in the terminal. Starting the application server is not required for database testing.
 
+### Running the Test Queries with the Batch File (Windows)
+
+[run_test_queries.bat](database/Testing/run_test_queries.bat) runs the same five test queries and displays the SQL code of each query, followed by its row count and output table.
+
+1. Open the `database\Testing` folder in File Explorer.
+2. Double-click `run_test_queries.bat`.
+3. If Windows shows **"Open File - Security Warning"** or **"Windows protected your PC"**, click **Run** (or **More info**, then **Run anyway**). This warning appears because the file was downloaded and is not digitally signed.
+4. A command window opens and displays each query with its output.
+5. Press any key to close the window.
+
+To run a single query, open PowerShell in the `database\Testing` folder and provide the query number:
+
+```powershell
+.\run_test_queries.bat 1
+```
+
+The batch file requires Node.js (Step 1). Maximize the window if wide output tables wrap onto the next line.
+
+### Running the Test Queries with the SQL File
+
+[test_queries.sql](database/Testing/test_queries.sql) contains the same five test queries as plain SQL and can be executed against the testing database with any SQLite tool.
+
+**Option 1: sqlite3 command-line tool**
+
+Install the tool once (Windows), then close and reopen PowerShell:
+
+```powershell
+winget install SQLite.SQLite
+```
+
+Run all five queries from the project root directory. `-echo` displays each query before its output table:
+
+```powershell
+Get-Content database/Testing/test_queries.sql | sqlite3 -echo -header -box database/Testing/security-desk.db
+```
+
+**Option 2: DB Browser for SQLite**
+
+1. Install DB Browser for SQLite from https://sqlitebrowser.org/.
+2. Click **Open Database** and select `database/Testing/security-desk.db`.
+3. Open the **Execute SQL** tab and open `database/Testing/test_queries.sql`.
+4. Click inside a query and press `Ctrl+Shift+F5` to execute that query. Its output appears in the results panel.
+
+The test queries only read data; running them does not change the database.
+
 ## Database Design
 
 [View the E-R Diagram and Relational Schemas](diagrams/README.md)
@@ -142,6 +189,8 @@ The results are displayed in the terminal. Starting the application server is no
 | Start application | `node server.cjs` |
 | Execute all five queries | `node database/Testing/test_queries.cjs` |
 | Execute individual query | `node database/Testing/test_queries.cjs 1` |
+| Execute queries with the batch file | Double-click `database\Testing\run_test_queries.bat` |
+| Execute queries with the SQL file | `Get-Content database/Testing/test_queries.sql \| sqlite3 -echo -header -box database/Testing/security-desk.db` |
 | Initialize fresh database (optional) | `node setup-db.cjs` |
 
 Application URL: http://127.0.0.1:3000/
