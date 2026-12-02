@@ -1,0 +1,80 @@
+
+Project Security_Desk {
+  database_type: 'SQLite'
+  Note: 'Security Desk Management System'
+}
+
+Table assets {
+  asset_id text [pk, not null]
+  title text [not null]
+  type text [not null]
+  status text [not null]
+}
+
+Table vulnerabilities {
+  vulnerability_id integer [pk, increment]
+  title text [not null]
+  severity text [not null]
+  status text [not null, default: 'Open']
+  asset_id text
+
+  indexes {
+    asset_id
+  }
+}
+
+Table analysts {
+  analyst_id text [pk, not null]
+  name text [not null]
+  job_role text [not null]
+}
+
+Table users {
+  username text [pk, not null]
+  display_name text [not null]
+  password_salt text [not null]
+  password_hash text [not null]
+  role text [not null]
+  analyst_id text [unique]
+}
+
+Table incidents {
+  incident_id integer [pk, increment]
+  title text [not null]
+  severity text [not null]
+  status text [not null]
+  asset_id text
+  analyst_id text
+
+  indexes {
+    asset_id
+    analyst_id
+  }
+}
+
+Table remediation_tasks {
+  task_id integer [pk, increment]
+  title text [not null]
+  status text [not null]
+  vulnerability_id integer
+  analyst_id text
+
+  indexes {
+    vulnerability_id
+    analyst_id
+  }
+}
+
+// Relationships
+
+Ref: assets.asset_id < vulnerabilities.asset_id [delete: restrict]
+
+Ref: assets.asset_id < incidents.asset_id [delete: restrict]
+
+Ref: analysts.analyst_id - users.analyst_id [delete: restrict]
+
+Ref: analysts.analyst_id < incidents.analyst_id [delete: restrict]
+
+Ref: analysts.analyst_id < remediation_tasks.analyst_id [delete: restrict]
+
+Ref: vulnerabilities.vulnerability_id < remediation_tasks.vulnerability_id [delete: restrict]

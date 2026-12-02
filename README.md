@@ -35,6 +35,8 @@ To initialize a fresh database, if necessary, run:
 node setup-db.cjs
 ```
 
+Note: The setup script creates the database tables but does not populate them with sample data. The supplied database already contains sample data and should be used for normal execution.
+
 ### Step 4: Create an Administrator Account
 
 Execute the supplied [Create-Admin.ps1](Create-Admin.ps1) script:
@@ -59,6 +61,23 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 This execution policy change applies only to the current PowerShell session.
 
+
+#### Alternative for macOS and Linux (Bash)
+
+Run the following commands from the project root:
+
+```bash
+read -rs -p "Administrator password: " SECURITY_DESK_NEW_PASSWORD
+echo
+export SECURITY_DESK_NEW_PASSWORD
+
+node create-user.cjs myadmin "Administrator" Administrator
+
+unset SECURITY_DESK_NEW_PASSWORD
+```
+
+Sign in using the username `myadmin` and the password entered during account creation.
+
 ### Step 5: Start the Application
 
 ```powershell
@@ -72,6 +91,18 @@ http://127.0.0.1:3000/
 Sign in using the administrator credentials created in Step 4.
 
 Keep the terminal running while using the application. Press `Ctrl+C` to stop the server.
+
+### Step 6: Testing User Roles
+
+The application supports three user roles:
+
+- **Administrator:** Manages database records and user accounts.
+- **Security analyst:** Manages security incidents, vulnerabilities, and assigned remediation tasks within their permissions.
+- **Viewer:** Has read-only access to database records.
+
+Administrators can create security analyst and viewer accounts through the application's user management interface.
+
+To test different permissions, sign out of the administrator account and sign in using one of the newly created accounts.
 
 ## Executing the Five Test Queries
 
@@ -98,7 +129,11 @@ node database/Testing/test_queries.cjs 5
 
 The results are displayed in the terminal. Starting the application server is not required for database testing.
 
-## Quick Reference for Grading
+## Database Design
+
+[View the E-R Diagram and Relational Schemas](diagrams/README.md)
+
+## Quick Setup Guide
 
 | Operation | Command |
 |---|---|

@@ -246,6 +246,27 @@ const employeePerformance = db.prepare(`
     LEFT JOIN remediation_totals AS r ON r.analyst_id = a.analyst_id
     ORDER BY resolved_count DESC, tasks_completed_count DESC, a.name, a.analyst_id
 `);
+const deleteRecords = {
+    assets: db.prepare(`
+        DELETE FROM assets WHERE asset_id = ?
+    `),
+
+    analysts: db.prepare(`
+        DELETE FROM analysts WHERE analyst_id = ?
+    `),
+
+    incidents: db.prepare(`
+        DELETE FROM incidents WHERE incident_id = ?
+    `),
+
+    vulnerabilities: db.prepare(`
+        DELETE FROM vulnerabilities WHERE vulnerability_id = ?
+    `),
+
+    remediation: db.prepare(`
+        DELETE FROM remediation_tasks WHERE task_id = ?
+    `),
+};
 const handleRecordEdit = createEditHandler(db, json);
 
 createServer(async (req, res) => {
@@ -276,6 +297,66 @@ const recordPath = editPath ?? path;
         const signedInAccount = getSessionAccount(req);
 
         if (await handleRecordEdit(req, res, signedInAccount)) return;
+
+        const deleteMatch = req.method === "DELETE"
+            ? /^\/api\/(assets|analysts|incidents|vulnerabilities|remediation)\/([^/]+)$/.exec(path)
+            : null;
+
+        if (deleteMatch) {
+            if (!signedInAccount) {
+                return json(res, 401, {
+                    error: "Sign in first." });
+            }
+
+            if (signedInAccount.role !== "Administrator") {
+                return json(res, 403, {
+                    error: "Administrator access required." });
+            }
+            const table = deleteMatch[1];
+            let id = decodeURIComponent(deleteMatch[2]);
+            const prefixes = {
+                incidents: "INC-",
+                vulnerabilities: "VUL-",
+                remediation: "REM-"
+            };
+
+            if (prefixes[table]) {
+                const prefix = prefixes[table];
+
+                if (!id.startsWith(prefix) ||
+                    !/^\d+$/.test(id.slice(prefix.length))) {
+                    return json(res, 400, {
+                        error: "Invalid record ID." });
+                }
+
+                id = Number(id.slice(prefix.length));
+                if (!Number.isSafeInteger(id)) {
+                    return json(res, 400, {
+                        error: "Invalid record ID." });
+                }
+            }
+
+            try {
+                const result = deleteRecords[table].run(id);
+
+                if (result.changes === 0) {
+                    return json(res, 404, {
+                        error: "Record not found."  });
+                }
+
+                return json(res, 200, {
+                    ok: true    });
+
+            } catch (error) {
+                if (error.errcode === 787 ||
+                    error.errcode === 1811 ||
+                    error.message.includes("FOREIGN KEY constraint failed")) {
+                    return json(res, 409, {
+                        error: "Cannot delete this record because it is referenced by other records."   });
+                }
+                throw error;
+            }
+        }
 
         if (req.method === "GET" && path === "/api/reports/employee-performance") {
             if (!signedInAccount) return json(res, 401, { error: "Sign in first." });

@@ -628,7 +628,7 @@ function openEditor(key, id) {
     const analyst = account.role === "Security analyst";
     $("formTitle").textContent =
         (editing ? "Edit " : "Add ") + specs[key].one;
-    $("remove").hidden = true;
+    $("remove").hidden = !editing || account.role !== "Administrator";
     $("formHelp").hidden = !(editing && analyst);
     $("fields").innerHTML = specs[key].fields
         .filter(
@@ -761,29 +761,46 @@ $("form").onsubmit = async (event) => {
     }
 };
 // Delete an administrator-selected record only if it has no linked references.
-$("remove").onclick = () => {
+$("remove").onclick = async () => {
     if (!editing || account?.role !== "Administrator") return;
-    const referenced = Object.entries(specs).some(([key, spec]) =>
-        spec.fields.some(
-            ([field, , source]) =>
-                source === formPage &&
-                db[key].some((row) => row[field] === editing.id),
-        ),
-    );
-    if (referenced) {
-        notify("Update linked records before deleting this record.");
-        return;
+    const key = formPage;
+    const row = editing;
+    const route = createRoutes[key];
+
+    if (!route) return;
+    if (!confirm("Delete " + row.title + "?")) return;
+
+    const button = $("remove");
+    button.disabled = true;
+    try {
+        const response = await fetch(
+            `${route.endpoint}/${encodeURIComponent(row.id)}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                result.error || "Could not delete the record."
+            );
+        }
+
+        db[key] = db[key].filter(
+            (record) => record.id !== row.id
+        );
+
+        $("editor").close();
+        render();
+        notify(`${route.label} deleted.`);
+
+    } catch (error) {
+        alert(error.message);
+    } finally {
+        button.disabled = false;
     }
-    if (!confirm("Delete " + editing.title + "?")) return;
-    db[formPage] = db[formPage].filter((row) => row.id !== editing.id);
-    const persisted = save();
-    $("editor").close();
-    render();
-    notify(
-        persisted
-            ? "Record deleted."
-            : "Record deleted for this session.",
-    );
 };
 // Authenticate one of the  accounts and enter the workspace.
 $("loginForm").onsubmit = async (event) => {
