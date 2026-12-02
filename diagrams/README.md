@@ -68,23 +68,23 @@ remediation_tasks(<u>task_id</u>, title, status, vulnerability_id, analyst_id)
 
 Stores corrective actions for security vulnerabilities and the analysts assigned to complete them.
 
+
 ## Relationship Constraints
 
-| Entity 1 | Entity 2 | Cardinality |
-|   ---    |    ---   |     ---     |
-| Assets | Vulnerabilities | One-to-Many |
-| Assets | Incidents | One-to-Many |
-| Analysts | Users | One-to-One |
-| Analysts | Incidents | One-to-Many |
-| Analysts | Remediation Tasks | One-to-Many |
-| Vulnerabilities | Remediation Tasks | One-to-Many |
+| Entity 1 | Entity 2 | Cardinality | Entity 1 per Entity 2 | Entity 2 per Entity 1 |
+|---|---|---|---|---|
+| Assets | Vulnerabilities | One-to-Many | 0..1 | 0..N |
+| Assets | Incidents | One-to-Many | 0..1 | 0..N |
+| Analysts | Users | One-to-One | 0..1 | 0..1 |
+| Analysts | Incidents | One-to-Many | 0..1 | 0..N |
+| Analysts | Remediation Tasks | One-to-Many | 0..1 | 0..N |
+| Vulnerabilities | Remediation Tasks | One-to-Many | 0..1 | 0..N |
 
-All foreign keys are nullable. Parent entities may
-exist without associated child entities.
+All foreign keys are nullable, meaning participation in these relationships is generally optional.
 
 The Users relation enforces a unique analyst_id.
-Security analyst accounts must reference an analyst,
-while administrator and viewer accounts must not.
+Security analyst accounts must reference an analyst, while administrator and viewer accounts must not.
+
 
 ## Referential Integrity
 
@@ -93,5 +93,5 @@ to prevent deletion of referenced records.
 
 ## Source Files
 
-- [SQL Schema](../schema.sql)
-- [Editable ER Diagram](security-desk-erd.dbml)
+- [SQL Schema](../database/schema.sql)
+- [Editable ER Diagram](security-er-diagram.dbml)
