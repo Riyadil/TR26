@@ -100,7 +100,7 @@ The results are displayed in the terminal. Starting the application server is no
 
 ## Database Design
 
-[View the E-R Diagram and Relational Schemas](database/diagrams/README.md)
+[View the E-R Diagram and Relational Schemas](diagrams/README.md)
 
 ## Quick Reference for Grading
 
